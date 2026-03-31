@@ -1,0 +1,21 @@
+{
+  "name": "graph-friend-recommender-backend",
+  "version": "1.0.0",
+  "description": "Friend recommendation system using Neo4j and graph algorithms",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "keywords": ["neo4j", "recommendation", "graph"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "neo4j-driver": "^5.7.0",
+    "dotenv": "^16.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  }
+}

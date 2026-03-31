@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friend Recommender</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .button-group button {
+            margin-top: 0;
+        }
+
+        .list {
+            margin-top: 20px;
+        }
+
+        .list-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-item strong {
+            color: #333;
+            font-size: 16px;
+        }
+
+        .list-item small {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.loading {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+        }
+
+        h3 {
+            color: #333;
+            margin: 20px 0 15px 0;
+            font-size: 18px;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤝 Friend Recommender</h1>
+            <p>Neo4j powered friend suggestions</p>
+        </div>
+
+        <!-- Add User Card -->
+        <div class="card">
+            <h2>➕ Add User</h2>
+            <div id="addUserStatus" class="status"></div>
+            <div class="form-group">
+                <label for="userName">User Name</label>
+                <input type="text" id="userName" placeholder="Enter name (e.g., Alice)">
+            </div>
+            <button onclick="addUser()">Add User</button>
+
+            <h3>👥 All Users</h3>
+            <div class="list" id="usersList"></div>
+        </div>
+
+        <!-- Add Friendship Card -->
+        <div class="card">
+            <h2>🔗 Create Friendship</h2>
+            <div id="friendshipStatus" class="status"></div>
+            <div class="form-group">
+                <label for="user1">User 1</label>
+                <input type="text" id="user1" placeholder="e.g., user1 or Alice">
+            </div>
+            <div class="form-group">
+                <label for="user2">User 2</label>
+                <input type="text" id="user2" placeholder="e.g., user2 or Bob">
+            </div>
+            <button onclick="addFriendship()">Create Friendship</button>
+
+            <h3>💬 API Test</h3>
+            <button onclick="testHealth()" style="background: #28a745;">Test Connection</button>
+        </div>
+
+        <!-- Recommendations Card -->
+        <div class="card">
+            <h2>⭐ Get Recommendations</h2>
+            <div id="recommendStatus" class="status"></div>
+            <div class="form-group">
+                <label for="userId">User ID</label>
+                <input type="text" id="userId" placeholder="Enter user ID (e.g., user1)">
+            </div>
+            <button onclick="getRecommendations()">Get Recommendations</button>
+
+            <h3>Suggested Friends</h3>
+            <div class="list" id="recommendationsList"></div>
+        </div>
+
+        <!-- Sample Data Card -->
+        <div class="card">
+            <h2>📊 Demo Data</h2>
+            <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                Load sample users and friendships to test the recommendation engine.
+            </p>
+            <button onclick="loadSampleData()" style="background: #ff6b6b;">Load Sample Data</button>
+            <div id="sampleStatus" class="status" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+
+        function createUserId(name) {
+            return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || `user-${Date.now()}`;
+        }
+
+        // Test Health
+        async function testHealth() {
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                if (!response.ok) {
+                    throw new Error('Server returned an error');
+                }
+
+                showStatus('friendshipStatus', '✅ Server Connected!', 'success');
+                await loadUsers();
+            } catch (error) {
+                showStatus('friendshipStatus', '❌ Server Error: ' + error.message, 'error');
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_URL}/users`);
+
+                if (!response.ok) {
+                    throw new Error('Failed to load users');
+                }
+
+                const users = await response.json();
+                renderUsers(users);
+            } catch (error) {
+                showStatus('addUserStatus', '❌ ' + error.message, 'error');
+            }
+        }
+
+        function renderUsers(users) {
+            const userList = document.getElementById('usersList');
+            userList.innerHTML = '';
+
+            if (users.length === 0) {
+                userList.innerHTML = '<p style="color: #999;">No users yet</p>';
+                return;
+            }
+
+            users.forEach((user) => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div>
+                        <strong>${user.name}</strong><br>
+                        <small>${user.id}</small>
+                    </div>
+                    <span class="badge">${user.id}</span>
+                `;
+                userList.appendChild(item);
+            });
+        }
+
+        // Add User
+        async function addUser() {
+            const name = document.getElementById('userName').value;
+            if (!name) {
+                showStatus('addUserStatus', 'Please enter a name', 'error');
+                return;
+            }
+
+            showStatus('addUserStatus', 'Adding user...', 'loading');
+
+            try {
+                const userId = createUserId(name);
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: userId, name })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to add user');
+                }
+
+                showStatus('addUserStatus', `✅ User added: ${name} (ID: ${userId})`, 'success');
+                document.getElementById('userName').value = '';
+                await loadUsers();
+            } catch (error) {
+                showStatus('addUserStatus', '❌ ' + error.message, 'error');
+            }
+        }
+
+        // Add Friendship
+        async function addFriendship() {
+            const user1 = document.getElementById('user1').value;
+            const user2 = document.getElementById('user2').value;
+
+            if (!user1 || !user2) {
+                showStatus('friendshipStatus', 'Please enter both user IDs', 'error');
+                return;
+            }
+
+            showStatus('friendshipStatus', 'Creating friendship...', 'loading');
+
+            try {
+                const response = await fetch(`${API_URL}/friends`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId1: user1, userId2: user2 })
+                });
+
+                if (response.ok) {
+                    showStatus('friendshipStatus', `✅ Friendship created between ${user1} and ${user2}`, 'success');
+                    document.getElementById('user1').value = '';
+                    document.getElementById('user2').value = '';
+                } else {
+                    const error = await response.json();
+                    showStatus('friendshipStatus', '❌ ' + (error.error || 'Failed to create friendship'), 'error');
+                }
+            } catch (error) {
+                showStatus('friendshipStatus', '❌ ' + error.message, 'error');
+            }
+        }
+
+        // Get Recommendations
+        async function getRecommendations() {
+            const userId = document.getElementById('userId').value;
+
+            if (!userId) {
+                showStatus('recommendStatus', 'Please enter a user ID', 'error');
+                return;
+            }
+
+            showStatus('recommendStatus', 'Loading recommendations...', 'loading');
+
+            try {
+                const response = await fetch(`${API_URL}/recommendations/${userId}`);
+
+                if (response.ok) {
+                    const recommendations = await response.json();
+                    displayRecommendations(recommendations);
+                    showStatus('recommendStatus', `✅ Found ${recommendations.length} recommendations`, 'success');
+                } else {
+                    showStatus('recommendStatus', '❌ No recommendations found', 'error');
+                }
+            } catch (error) {
+                showStatus('recommendStatus', '❌ ' + error.message, 'error');
+            }
+        }
+
+        // Display Recommendations
+        function displayRecommendations(recommendations) {
+            const list = document.getElementById('recommendationsList');
+            list.innerHTML = '';
+
+            if (recommendations.length === 0) {
+                list.innerHTML = '<p style="color: #999;">No recommendations available</p>';
+                return;
+            }
+
+            recommendations.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div>
+                        <strong>${rec.name || rec.id}</strong><br>
+                        <small>${rec.id}</small>
+                    </div>
+                    <span class="badge">${rec.mutualFriends} mutual</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Load Sample Data
+        async function loadSampleData() {
+            showStatus('sampleStatus', 'Loading sample data...', 'loading');
+
+            const sampleUsers = [
+                { id: 'user1', name: 'Alice' },
+                { id: 'user2', name: 'Bob' },
+                { id: 'user3', name: 'Carol' },
+                { id: 'user4', name: 'David' },
+                { id: 'user5', name: 'Eve' }
+            ];
+
+            const friendships = [
+                ['user1', 'user2'],
+                ['user2', 'user3'],
+                ['user3', 'user4'],
+                ['user4', 'user5'],
+                ['user1', 'user3']
+            ];
+
+            try {
+                for (const user of sampleUsers) {
+                    await fetch(`${API_URL}/users`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(user)
+                    });
+                }
+
+                // Create friendships via API
+                for (const [u1, u2] of friendships) {
+                    const response = await fetch(`${API_URL}/friends`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId1: u1, userId2: u2 })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.error || 'Failed to create sample friendships');
+                    }
+                }
+
+                await loadUsers();
+                showStatus('sampleStatus', '✅ Sample data loaded! Try getting recommendations for user1', 'success');
+            } catch (error) {
+                showStatus('sampleStatus', '❌ ' + error.message, 'error');
+            }
+        }
+
+        // Show Status Message
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status show ${type}`;
+            
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    element.classList.remove('show');
+                }, 5000);
+            }
+        }
+
+        // Initialize
+        window.addEventListener('load', testHealth);
+    </script>
+</body>
+</html>
